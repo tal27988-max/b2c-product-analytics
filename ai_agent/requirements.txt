@@ -1,0 +1,4 @@
+openai==3.76.1
+snowflake-connector-python==5.4.0
+python-dotenv==1.2.5
+streamlit==1.69.0
