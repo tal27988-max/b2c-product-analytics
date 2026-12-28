@@ -36,3 +36,7 @@ models:
     gold:
       +schema: GOLD
       +materialized: table
+
+    semantic:
+      +schema: SEMANTIC
+      +materialized: semantic_viewFACETUNE_DB.SEMANTIC.SV_TRIAL_CONVERSION      
