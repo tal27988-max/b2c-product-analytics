@@ -1,8 +1,12 @@
+
 import streamlit as st
 from app import ask_agent
 
 
-# Page configuration
+# ============================================================
+# Page Configuration
+# ============================================================
+
 st.set_page_config(
     page_title="B2C Analytics AI Assistant",
     page_icon="📊",
@@ -10,7 +14,28 @@ st.set_page_config(
 )
 
 
+# ============================================================
+# Configuration
+# ============================================================
+
+def get_cloud_passphrase():
+
+    try:
+        return st.secrets.get(
+            "SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"
+        )
+
+    except Exception:
+        return None
+
+
+cloud_passphrase = get_cloud_passphrase()
+
+
+# ============================================================
 # Header
+# ============================================================
+
 st.title("📊 B2C Analytics AI Assistant")
 
 st.caption(
@@ -18,7 +43,10 @@ st.caption(
 )
 
 
-# Architecture overview
+# ============================================================
+# Architecture Overview
+# ============================================================
+
 col1, col2, col3 = st.columns(3)
 
 with col1:
@@ -33,33 +61,25 @@ with col3:
 st.divider()
 
 
+# ============================================================
 # Sidebar
+# ============================================================
+
 with st.sidebar:
 
-    st.header("Configuration")
-
-    passphrase = st.text_input(
-        "Private key passphrase",
-        type="password"
-    )
-
-    st.caption(
-        "Used locally to authenticate the Snowflake service user."
-    )
-
-    st.divider()
-
-    st.subheader("Supported Analytics")
+    st.header("About")
 
     st.markdown("""
+    This assistant retrieves business metrics
+    from the Snowflake Semantic Layer.
+
+    **Supported analytics:**
+
     - Global trial-to-paid conversion
     - Conversion by country
-    - Natural language questions
-    """)
 
-    st.subheader("Example Questions")
+    **Example questions:**
 
-    st.markdown("""
     - What is our trial-to-paid conversion rate?
     - What is our conversion rate in Israel?
     - What is our conversion rate in Germany?
@@ -67,20 +87,50 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button("Clear conversation", use_container_width=True):
+    if cloud_passphrase:
+
+        passphrase = None
+
+        st.success("Cloud authentication configured")
+
+    else:
+
+        st.subheader("Local Configuration")
+
+        passphrase = st.text_input(
+            "Private key passphrase",
+            type="password"
+        )
+
+        st.caption(
+            "Required for local execution."
+        )
+
+    st.divider()
+
+    if st.button(
+        "Clear conversation",
+        use_container_width=True
+    ):
 
         st.session_state.messages = []
 
         st.rerun()
 
 
-# Session state
+# ============================================================
+# Session State
+# ============================================================
+
 if "messages" not in st.session_state:
 
     st.session_state.messages = []
 
 
-# Render message
+# ============================================================
+# Render Message
+# ============================================================
+
 def render_message(message):
 
     with st.chat_message(message["role"]):
@@ -112,25 +162,39 @@ def render_message(message):
                 st.json(metric)
 
 
-# Display conversation history
+# ============================================================
+# Display Conversation History
+# ============================================================
+
 for message in st.session_state.messages:
 
     render_message(message)
 
 
-# Chat input
+# ============================================================
+# Chat Input
+# ============================================================
+
+local_auth_ready = bool(
+    cloud_passphrase or passphrase
+)
+
 question = st.chat_input(
     "Ask a business question...",
-    disabled=not bool(passphrase)
+    disabled=not local_auth_ready
 )
 
 
-if not passphrase:
+if not local_auth_ready:
 
     st.info(
         "Enter your private key passphrase in the sidebar to begin."
     )
 
+
+# ============================================================
+# Process Business Question
+# ============================================================
 
 if question:
 
@@ -140,8 +204,6 @@ if question:
     }
 
     st.session_state.messages.append(user_message)
-
-    render_message(user_message)
 
     try:
 
@@ -163,12 +225,12 @@ if question:
             assistant_message
         )
 
-        render_message(assistant_message)
+        st.rerun()
 
-    except Exception:
+    except Exception as e:
 
         st.error(
-            "Unable to process the request. "
-            "Check your credentials, API access "
-            "and Snowflake configuration."
+            "Unable to process the request."
         )
+
+        st.exception(e)
